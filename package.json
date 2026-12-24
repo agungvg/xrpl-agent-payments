@@ -1,0 +1,34 @@
+{
+  "bin": {
+    "xrpl-agent-pay": "dist/cli.js",
+    "xrpl-agent-pay-mcp": "dist/mcp.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "five-bells-condition": "^5.0.1",
+    "xrpl": "^4.6.0",
+    "zod": "^4.6.7"
+  },
+  "description": "Safe XRPL payments for AI agents: XRP + IOU/stablecoin payments, escrow, and payment channels behind client-side spending guardrails \u2014 library, CLI, and MCP server",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "https-proxy-agent": "^9.1.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "main": "dist/index.js",
+  "name": "xrpl-agent-payments",
+  "scripts": {
+    "build": "tsc",
+    "demo": "npm run build && node examples/demo.js",
+    "test": "npm run build && node --test test/unit.test.js test/mcp.test.js",
+    "test:integration": "npm run build && node --test --test-timeout=180000 test/integration.test.js",
+    "mcp": "npm run build && node dist/mcp.js"
+  },
+  "type": "commonjs",
+  "types": "dist/index.d.ts",
+  "version": "0.2.0"
+}
