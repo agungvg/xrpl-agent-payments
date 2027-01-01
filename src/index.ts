@@ -23,3 +23,5 @@ export {
 } from "./txbuilders";
 export { generateCondition, fulfillmentFromPreimage } from "./conditions";
 export type { ConditionPair } from "./conditions";
+export { dioptraTokenCheck, dioptraCheckEnabled } from "./dioptra";
+export type { DioptraWarning } from "./dioptra";

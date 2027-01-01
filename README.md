@@ -191,6 +191,12 @@ Look them up at https://testnet.xrpl.org — testnet ledgers reset
 periodically, so hashes may age out; re-run `npm run test:integration` for
 fresh proof.
 
+## Optional Dioptra token check
+
+Off by default. Set `DIOPTRA_CHECK=1` and, before an issued-currency payment (`payIou` / `pay-iou` / `pay_iou`) or a trust line (`trustlineSet`) is signed, the token is looked up in Dioptra's free public daily snapshot (<https://dioptraxrpl.com/tokens/index.json>). The reading is returned in `warnings` on the result, so CLI and MCP callers see it. It is advisory: it never refuses a payment, and a network error or a token that is not in the snapshot only adds an "unavailable" or "no reading" note. No key, wallet or payment is needed. The snapshot covers about 200 tokens and is rebuilt daily; it is not a live reading.
+
+If `DIOPTRA_API_KEY` is also set to a prepaid Dioptra key ([dioptraxrpl.com/keys](https://dioptraxrpl.com/keys/)), the token is read live from `/v1/token/report` ($0.02 per call, sent in the `X-API-Key` header) instead, and the warning includes the signed reading id and signature. If the live call fails (401, 402, network), the daily snapshot is used and the warning says so.
+
 ## Architecture
 
 ```
