@@ -8,6 +8,7 @@
 import { Client, Wallet, authorizeChannel, dropsToXrp, xrpToDrops } from "xrpl";
 import type { SubmittableTransaction, TxResponse } from "xrpl";
 import { Guardrails, type GuardrailConfig, type SpendRequest } from "./guardrails";
+import { dioptraTokenCheck, type DioptraWarning } from "./dioptra";
 import { FileSpendLedger } from "./ledger";
 import {
   buildChannelClaim,
@@ -46,6 +47,8 @@ export interface TxResult {
   hash: string;
   result: string;
   ledgerIndex?: number;
+  /** Present only when DIOPTRA_CHECK=1 and the transaction moves an issued token. Advisory. */
+  warnings?: DioptraWarning[];
 }
 
 export class AgentPayments {
@@ -74,10 +77,17 @@ export class AgentPayments {
     if (this.client.isConnected()) await this.client.disconnect();
   }
 
-  private async submit(tx: SubmittableTransaction, spend?: SpendRequest): Promise<TxResult> {
+  private async submit(
+    tx: SubmittableTransaction,
+    spend?: SpendRequest,
+    token?: { currency: string; issuer: string },
+  ): Promise<TxResult> {
     // Guardrail check first, before connecting or signing — a refused
     // spend never touches the network or produces a signed transaction.
     if (spend) this.guardrails.check(spend);
+    // Optional Dioptra token check (DIOPTRA_CHECK=1), also before signing.
+    // Advisory only: it adds a warning to the result and never refuses.
+    const dioptra = token ? await dioptraTokenCheck(token.currency, token.issuer) : undefined;
     await this.connect();
     const prepared = await this.client.autofill(tx);
     const signed = this.wallet.sign(prepared);
@@ -92,6 +102,7 @@ export class AgentPayments {
       hash: response.result.hash,
       result,
       ledgerIndex: response.result.ledger_index,
+      ...(dioptra ? { warnings: [dioptra] } : {}),
     };
   }
 
@@ -272,7 +283,7 @@ return authorizeChannel(this.wallet, channelId, xrpToDrops(cumulativeAmountXrp))
     limit: number;
   }): Promise<TxResult> {
     const tx = buildTrustSet({ from: this.address, ...params });
-    return this.submit(tx);
+    return this.submit(tx, undefined, { currency: params.currency, issuer: params.issuer });
   }
 
   /**
@@ -290,13 +301,17 @@ return authorizeChannel(this.wallet, channelId, xrpToDrops(cumulativeAmountXrp))
     destinationTag?: number;
   }): Promise<TxResult> {
     const tx = buildIouPayment({ from: this.address, ...params });
-    return this.submit(tx, {
-      destination: params.to,
-      amountXrp: params.amount,
-      asset: params.currency.toUpperCase(),
-      memo: params.memo,
-      kind: "iou-payment",
-    });
+    return this.submit(
+      tx,
+      {
+        destination: params.to,
+        amountXrp: params.amount,
+        asset: params.currency.toUpperCase(),
+        memo: params.memo,
+        kind: "iou-payment",
+      },
+      { currency: params.currency, issuer: params.issuer },
+    );
   }
 
   /** IOU balance for one currency/issuer (0 if no trust line). */

@@ -24,7 +24,7 @@
   "scripts": {
     "build": "tsc",
     "demo": "npm run build && node examples/demo.js",
-    "test": "npm run build && node --test test/unit.test.js test/mcp.test.js",
+    "test": "npm run build && node --test test/unit.test.js test/mcp.test.js test/dioptra.test.js",
     "test:integration": "npm run build && node --test --test-timeout=180000 test/integration.test.js",
     "mcp": "npm run build && node dist/mcp.js"
   },
